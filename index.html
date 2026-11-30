@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Growth Dashboard Proposal</title>
+<title>Growth Dashboard Demo</title>
 <meta name="robots" content="noindex,nofollow">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{
   color-scheme:light;
@@ -120,69 +121,397 @@ tr.click:hover td{background:var(--wash)}
 </head>
 <body>
 <header>
-  <div class="hwrap" style="padding-bottom:12px;align-items:center">
-    <div class="brand" style="padding-bottom:0">Growth &amp; Monetization Dashboard<small>Proposal · Android portfolio</small></div>
-    <div class="theme" style="padding-bottom:0"><button id="themeBtn" title="Switch light / dark">Theme</button></div>
+  <div class="hwrap">
+    <div class="brand">Growth &amp; Monetization Dashboard<small>Demo with sample data · Android portfolio</small></div>
+    
+    <div class="theme"><button id="themeBtn" title="Switch light / dark">Theme</button></div>
   </div>
 </header>
+
 <main>
-<section class="page on" id="p-value">
-  <span class="pill">Proposal</span>
-  <h1>One place to see whether our ad spend pays back, and where to put the next dollar</h1>
-  <p class="lead">Today our numbers sit in separate consoles: several Firebase projects, 3+ Play Console accounts, several AdMob accounts and Google Ads. Nobody can see, per campaign, whether the users we buy earn back their cost through ads and purchases. This dashboard joins it all, every night, for all 7 Android apps.</p>
+<!-- ============ VALUE ============ -->
 
-  <h2>What it lets us decide</h2>
-  <div class="grid g3">
-    <div class="card"><h3>💸 Where to spend</h3><p class="muted">Cohort ROAS per campaign, counting <b>AdMob and purchase revenue</b> together. Shows which campaigns pay back and on which day, so we can cut the losers and scale the winners.</p></div>
-    <div class="card"><h3>📈 How to earn more per user</h3><p class="muted">eCPM, fill rate and show rate per ad unit and per mediation network. Shows where ads are loaded but never shown, and which networks underperform.</p></div>
-    <div class="card"><h3>🚨 Problems in a day, not a month</h3><p class="muted">Automatic alerts when ROAS, eCPM, a funnel step or crash rate moves after a release or a campaign change.</p></div>
-    <div class="card"><h3>🧭 Which app gets investment</h3><p class="muted">All apps side by side: profit, growth, retention and revenue per user. Budget and developer time go to the apps that return them.</p></div>
-    <div class="card"><h3>⚖️ How many ads is too many</h3><p class="muted">Ad frequency against retention shows the point where extra interstitials start costing more users than they earn.</p></div>
-    <div class="card"><h3>⏱️ No more manual reports</h3><p class="muted">One set of numbers for marketing and management, plus a weekly summary email, with no exporting or spreadsheet merging.</p></div>
+
+<!-- ============ DEMO ============ -->
+<section class="page on" id="p-demo">
+  <div class="banner">🧪 <b>Demo with sample data.</b> App names, accounts and every number are made up to show the layout. The real version reads our live data.</div>
+  <div class="filters">
+    <label>Date range
+      <span class="seg" id="f-range"><button data-v="7">7 days</button><button data-v="30" class="on">30 days</button><button data-v="90">90 days</button><button data-v="custom">Custom</button></span>
+    </label>
+    <label id="f-custom" hidden>From – to<span class="dr"><input type="date" id="f-from"><span class="muted">–</span><input type="date" id="f-to"></span></label>
+    <label>Play account<select id="f-acct"></select></label>
+    <label>App<select id="f-app"></select></label>
+    <span class="rlabel" id="f-label"></span>
+  </div>
+  <div class="sub" id="subnav">
+    <button data-t="portfolio" class="on">Portfolio</button>
+    <button data-t="roas">ROAS &amp; campaigns</button>
+    <button data-t="admob">AdMob &amp; mediation</button>
+    <button data-t="funnel">Funnels</button>
+    <button data-t="ret">Retention</button>
+    <button data-t="alerts">Alerts</button>
+    <button data-t="email">Weekly email</button>
   </div>
 
-  <h2>How the data flows</h2>
-  <div class="card">
-    <div class="flow">
-      <div class="box">Firebase (all projects)</div><div class="box">AdMob + mediation</div><div class="box">Google Ads</div><div class="box">Play Console (3+ accounts)</div>
-      <div class="arr">→</div><div class="box"><b>Central BigQuery</b><br><span class="muted">refreshed nightly</span></div>
-      <div class="arr">→</div><div class="box">Dashboard</div><div class="box">Alerts</div><div class="box">Weekly email</div>
+  <div class="tab" id="t-portfolio">
+    <div class="grid g4" id="kpis"></div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><div class="ctitle"><h3>Revenue vs. ad spend, daily</h3><span>USD · revenue is after store fees</span></div><div class="chart"><canvas id="ch-rev"></canvas></div></div>
+      <div class="card"><div class="ctitle"><h3>Profit by app</h3><span>revenue − ad spend · USD</span></div><div class="chart"><canvas id="ch-profit"></canvas></div></div>
     </div>
-    <p class="muted" style="margin-top:10px">All data stays in our own Google Cloud account. No third-party analytics vendor, and no per-install fees.</p>
+    <div class="card" style="margin-top:12px">
+      <div class="ctitle"><h3>Apps, ranked by profit</h3><span>click a row to drill into that app</span></div>
+      <div class="tw"><table id="tb-apps"></table></div>
+    </div>
   </div>
 
-  <h2>Value estimate: put in our numbers</h2>
-  <div class="card">
-    <p class="muted">Example figures. Replace them with ours. The formulas are shown below the result, so the estimate can be checked.</p>
-    <div class="calc">
-      <label>Monthly Google Ads spend ($)<input type="number" id="c-spend" value="6000" min="0"></label>
-      <label>Monthly AdMob revenue ($)<input type="number" id="c-adrev" value="9000" min="0"></label>
-      <label>Share of spend on campaigns that never pay back (%)<input type="number" id="c-waste" value="15" min="0" max="100"></label>
-      <label>AdMob uplift from fixing show rate / mediation (%)<input type="number" id="c-uplift" value="4" min="0" max="50"></label>
-      <label>Hours/week spent on manual reporting<input type="number" id="c-hours" value="6" min="0"></label>
-      <label>Cost per staff hour ($)<input type="number" id="c-rate" value="8" min="0"></label>
+  <div class="tab" id="t-roas" hidden>
+    <div class="grid g2">
+      <div class="card"><div class="ctitle"><h3>Cumulative ROAS by days since install</h3><span>top 3 campaigns by spend</span></div><div class="chart"><canvas id="ch-cohort"></canvas></div>
+        <p class="muted" style="font-size:12px">A line crossing the dashed 100% line is the day that campaign's users have earned back what they cost (ads + purchases).</p></div>
+      <div class="card"><div class="ctitle"><h3>Max CPI we can afford, by country</h3><span id="ctry-app"></span></div><div class="tw"><table id="tb-ctry"></table></div>
+        <p class="muted" style="font-size:12px">Max CPI = predicted 90-day revenue per user. Above it, a country loses money.</p></div>
     </div>
-    <div class="grid g4" style="margin-top:6px">
-      <div class="card kpi"><div class="lab">Spend saved or moved to winners</div><div class="val" id="r-waste">–</div></div>
-      <div class="card kpi"><div class="lab">Extra AdMob revenue</div><div class="val" id="r-uplift">–</div></div>
-      <div class="card kpi"><div class="lab">Reporting time saved</div><div class="val" id="r-time">–</div></div>
-      <div class="card kpi"><div class="lab">Est. monthly value vs ~$60 running cost</div><div class="val" id="r-total">–</div></div>
+    <div class="card" style="margin-top:12px"><div class="ctitle"><h3>Google Ads campaigns</h3><span>cohort ROAS = revenue from the users a campaign acquired ÷ its cost</span></div><div class="tw"><table id="tb-camp"></table></div></div>
+  </div>
+
+  <div class="tab" id="t-admob" hidden>
+    <div class="grid g4" id="kpis-ad"></div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><div class="ctitle"><h3>Ad revenue by format</h3><span id="fmt-gran">USD</span></div><div class="chart"><canvas id="ch-fmt"></canvas></div></div>
+      <div class="card"><div class="ctitle"><h3>Mediation: revenue by ad network</h3><span>precision = share reported exactly by the network</span></div><div class="tw"><table id="tb-med"></table></div></div>
     </div>
-    <p class="muted" style="font-size:12px;margin-top:10px">Formulas: spend × waste% × 50% (we assume half of that money is recovered once moved) · AdMob revenue × uplift% · hours × 4.3 × rate. These are planning estimates, not guarantees. The dashboard itself will measure the real numbers.</p>
+    <div class="card" style="margin-top:12px"><div class="ctitle"><h3>Ad units</h3><span>show rate = ads shown ÷ ads loaded; low means loaded ads are wasted</span></div><div class="tw"><table id="tb-units"></table></div></div>
+  </div>
+
+  <div class="tab" id="t-funnel" hidden>
+    <div class="grid g2">
+      <div class="card"><div class="ctitle"><h3>Onboarding to purchase funnel</h3><span id="fn-app"></span></div><div class="chart"><canvas id="ch-funnel"></canvas></div></div>
+      <div class="card"><div class="ctitle"><h3>Step by step</h3><span>% of installs reaching each step</span></div><div class="tw"><table id="tb-funnel"></table></div>
+        <p class="muted" style="font-size:12px">The team defines funnels in a settings table: any sequence of Firebase events, no code change needed.</p></div>
+    </div>
+  </div>
+
+  <div class="tab" id="t-ret" hidden>
+    <div class="card"><div class="ctitle"><h3>Retention by install week</h3><span id="ret-app"></span></div><div class="tw"><table id="tb-heat" class="heat"></table></div>
+      <p class="muted" style="font-size:12px">Stronger blue = more users still active. “–” = cohort not old enough yet.</p></div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><div class="ctitle"><h3>Day-7 retention by interstitials per day</h3><span>% of users</span></div><div class="chart sm"><canvas id="ch-load-ret"></canvas></div></div>
+      <div class="card"><div class="ctitle"><h3>Ad revenue per daily user, same groups</h3><span>USD</span></div><div class="chart sm"><canvas id="ch-load-arp"></canvas></div></div>
+    </div>
+    <p class="muted" style="font-size:12px">Read together: past about 5 interstitials a day, revenue per user still rises but retention falls faster, so total revenue goes down.</p>
+  </div>
+
+  <div class="tab" id="t-alerts" hidden>
+    <p class="muted">Checked every night. Sent to Slack or email. Thresholds are set by the team.</p>
+    <div class="grid" id="alerts"></div>
+  </div>
+
+  <div class="tab" id="t-email" hidden>
+    <p class="muted" style="text-align:center">Sent every Monday to management. Generated from the same numbers as the dashboard.</p>
+    <div class="email" id="email"></div>
   </div>
 </section>
-<p class="muted" style="font-size:12px;margin-top:24px">A clickable demo, the requirements list and the cost breakdown are available separately.</p>
+
+<!-- ============ NEEDS ============ -->
+
+
+<!-- ============ COSTS ============ -->
+
 </main>
+
 <script>
 (function(){
-const root=document.documentElement,$=id=>document.getElementById(id);
-$('themeBtn').onclick=()=>{const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');root.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('gd-theme',root.dataset.theme)}catch(e){}};
-try{const t=localStorage.getItem('gd-theme');if(t)root.dataset.theme=t}catch(e){}
-const money=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e4?s+'$'+(a/1e3).toFixed(1)+'k':a>=1000?s+'$'+Math.round(a).toLocaleString():s+'$'+a.toFixed(a<10?2:0)};
-function calc(){const g=id=>+$(id).value||0;
-  const w=g('c-spend')*g('c-waste')/100*0.5,u=g('c-adrev')*g('c-uplift')/100,t=g('c-hours')*4.3*g('c-rate');
-  $('r-waste').textContent=money(w);$('r-uplift').textContent=money(u);$('r-time').textContent=money(t);$('r-total').textContent=money(w+u+t);}
-['c-spend','c-adrev','c-waste','c-uplift','c-hours','c-rate'].forEach(id=>$(id).addEventListener('input',calc));calc();
+/* ---------- theme toggle ---------- */
+const root=document.documentElement;
+document.getElementById('themeBtn').onclick=()=>{
+  const cur=root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  root.dataset.theme = cur==='dark'?'light':'dark';
+  try{localStorage.setItem('gd-theme',root.dataset.theme)}catch(e){}
+  renderCurrent();
+};
+try{const t=localStorage.getItem('gd-theme'); if(t) root.dataset.theme=t;}catch(e){}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>renderCurrent());
+
+const css=v=>getComputedStyle(root).getPropertyValue(v).trim();
+const $=id=>document.getElementById(id);
+
+/* ---------- formatting ---------- */
+const money=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e6?s+'$'+(a/1e6).toFixed(2)+'M':a>=1e4?s+'$'+(a/1e3).toFixed(1)+'k':a>=1000?s+'$'+Math.round(a).toLocaleString():s+'$'+a.toFixed(a<10?2:0)};
+const num=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e4?(v/1e3).toFixed(1)+'k':Math.round(v).toLocaleString();
+const pct=(v,d=0)=>(v*100).toFixed(d)+'%';
+const delta=(cur,prev,goodUp=true)=>{if(!prev||!isFinite(prev))return'<span class="muted">no earlier data to compare</span>';const d=(cur-prev)/Math.abs(prev);const good=(d>=0)===goodUp;return `<span class="${good?'upc':'dnc'}">${d>=0?'▲':'▼'} ${Math.abs(d*100).toFixed(1)}%</span> <span class="muted">vs prev.</span>`};
+const status=(lvl,txt)=>{const ic={good:'✓',warn:'!',serious:'!',crit:'✕'}[lvl];return `<span class="st ${lvl}"><i>${ic}</i>${txt}</span>`};
+
+/* ---------- sample data ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const r=mulberry32(7);
+const N=180;
+const APPS=[
+ {id:'transfer',name:'Smart Transfer',acct:1,dau:32000,spend:420,cpi:.38,ipu:9,ecpm:2.3,show:.86,fill:.93,iap:90,trend:.15,strend:.2,d1:.38,d7:.17,d30:.08,
+  camps:[['Tier 1 · Installs',.35,1.05,40],['Tier 2 · Installs',.45,1.6,25],['Tier 2 · In-app actions',.2,1.9,30]]},
+ {id:'cloud',name:'Cloud Backup',acct:1,dau:9000,spend:300,cpi:.55,ipu:4,ecpm:3.1,show:.82,fill:.9,iap:230,trend:.1,strend:.1,d1:.42,d7:.22,d30:.12,
+  camps:[['Global · Trials',.6,1.4,35],['Tier 1 · Installs',.4,.85,45]]},
+ {id:'photo',name:'Photo Enhancer',acct:1,dau:7000,spend:220,cpi:.45,ipu:6,ecpm:2.0,show:.68,fill:.88,iap:95,trend:-.05,strend:.05,d1:.30,d7:.11,d30:.05,
+  camps:[['Tier 2 · Installs',.7,.9,30],['LatAm · Installs',.3,1.2,25]]},
+ {id:'invoice',name:'Invoice Maker',acct:2,dau:6000,spend:150,cpi:.9,ipu:3,ecpm:3.5,show:.84,fill:.91,iap:120,trend:.08,strend:0,d1:.45,d7:.26,d30:.15,
+  camps:[['Tier 1 · Purchases',1,1.3,50]]},
+ {id:'vpn',name:'VPN',acct:2,dau:14000,spend:260,cpi:.30,ipu:7,ecpm:2.4,show:.80,fill:.92,iap:60,trend:.05,strend:.15,d1:.36,d7:.16,d30:.07,
+  camps:[['Tier 3 · Installs',.6,1.5,20],['Tier 1 · Installs',.4,.95,35]]},
+ {id:'qr',name:'QR Scanner',acct:3,dau:11000,spend:120,cpi:.18,ipu:8,ecpm:1.4,show:.88,fill:.95,iap:6,trend:.02,strend:0,d1:.33,d7:.13,d30:.06,
+  camps:[['Global · Installs',1,1.25,15]]},
+ {id:'notes',name:'Notes AI',acct:3,dau:4000,spend:140,cpi:.6,ipu:4,ecpm:1.8,show:.74,fill:.86,iap:35,trend:-.1,strend:.1,d1:.27,d7:.09,d30:.04,
+  camps:[['Tier 1 · Installs',.7,.45,30],['Tier 2 · Installs',.3,.7,25]]},
+];
+const FORMATS=[['Interstitial',.42],['App open',.17],['Banner',.20],['Rewarded',.14],['Native',.07]];
+APPS.forEach(a=>{
+  a.d={spend:[],paid:[],org:[],ad:[],iap:[],dau:[],imp:[]};
+  for(let i=0;i<N;i++){
+    const t=i/N, wk=1+.07*Math.sin(i*2*Math.PI/7), g=1+a.trend*t;
+    const dau=a.dau*g*wk*(1+.04*(r()-.5));
+    const spend=a.spend*(1+a.strend*t)*(1+.14*(r()-.5));
+    const imp=dau*a.ipu*(1+.06*(r()-.5));
+    const ecpm=a.ecpm*(1+.1*(r()-.5))*(i>N-20&&a.id==='photo'?.85:1);
+    a.d.spend.push(spend);a.d.paid.push(spend/(a.cpi*(1+.1*(r()-.5))));a.d.org.push(a.dau*.03*g*(1+.15*(r()-.5)));
+    a.d.dau.push(dau);a.d.imp.push(imp);a.d.ad.push(imp*ecpm/1000);a.d.iap.push(a.iap*g*(1+.3*(r()-.5)));
+  }
+});
+
+/* ---------- filters ---------- */
+const S={from:N-30,to:N,acct:'all',app:'all',tab:'portfolio'};   // day indices; `to` is exclusive; index N-1 = yesterday
+const len=()=>S.to-S.from;
+const dayDate=i=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(N-i));return d};
+const dayLabel=i=>dayDate(i).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const idxOf=s=>{const [y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return N-Math.round((t-new Date(y,m-1,d))/864e5)};
+const acctSel=$('f-acct'),appSel=$('f-app');
+acctSel.innerHTML='<option value="all">All accounts</option>'+[1,2,3].map(n=>`<option value="${n}">Play account ${n}</option>`).join('');
+function fillApps(){
+  const list=APPS.filter(a=>S.acct==='all'||a.acct==+S.acct);
+  appSel.innerHTML='<option value="all">All apps</option>'+list.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  if(!list.find(a=>a.id===S.app)) S.app='all';
+  appSel.value=S.app;
+}
+fillApps();
+acctSel.onchange=()=>{S.acct=acctSel.value;fillApps();renderCurrent()};
+appSel.onchange=()=>{S.app=appSel.value;renderCurrent()};
+const fFrom=$('f-from'),fTo=$('f-to');
+fFrom.min=fTo.min=iso(dayDate(0));fFrom.max=fTo.max=iso(dayDate(N-1));
+function syncRange(){
+  fFrom.value=iso(dayDate(S.from));fTo.value=iso(dayDate(S.to-1));
+  const n=len(),hasPrev=S.from-n>=0;
+  $('f-label').textContent=`${dayLabel(S.from)} – ${dayLabel(S.to-1)} · ${n} day${n>1?'s':''}`+(hasPrev?` · compared with the ${n} days before`:' · too long to compare with an earlier period');
+}
+$('f-range').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  $('f-range').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  const custom=b.dataset.v==='custom';$('f-custom').hidden=!custom;
+  if(!custom){S.from=N-(+b.dataset.v);S.to=N}
+  syncRange();renderCurrent();
+});
+function onCustom(){
+  if(!fFrom.value||!fTo.value)return;
+  let a=Math.max(0,idxOf(fFrom.value)),z=Math.min(N-1,idxOf(fTo.value));
+  if(a>z){[a,z]=[z,a]}
+  S.from=a;S.to=z+1;syncRange();renderCurrent();
+}
+fFrom.addEventListener('change',onCustom);fTo.addEventListener('change',onCustom);
+syncRange();
+const sel=()=>APPS.filter(a=>(S.acct==='all'||a.acct==+S.acct)&&(S.app==='all'||a.id===S.app));
+const focusApp=()=>sel()[0];
+const sum=(arr,from,to)=>{let s=0;for(let i=from;i<to;i++)s+=arr[i];return s};
+function agg(apps,key,prev){const n=len(),to=prev?S.from:S.to,from=to-n;return apps.reduce((s,a)=>s+sum(a.d[key],from,to),0)}
+function stats(apps,prev){
+  if(prev&&S.from-len()<0) return {};   // not enough earlier data for a like-for-like comparison
+  const n=len(),spend=agg(apps,'spend',prev),ad=agg(apps,'ad',prev),iap=agg(apps,'iap',prev),paid=agg(apps,'paid',prev),org=agg(apps,'org',prev),dau=agg(apps,'dau',prev)/n,imp=agg(apps,'imp',prev);
+  return {spend,ad,iap,rev:ad+iap,profit:ad+iap-spend,roas:(ad+iap)/spend,paid,org,cpi:spend/paid,dau,imp,arpdau:(ad)/(dau*n)};
+}
+
+/* ---------- charts ---------- */
+const charts={};
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg)}
+function baseOpts(extra={}){
+  Chart.defaults.color=css('--ink2');Chart.defaults.borderColor=css('--grid');Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';Chart.defaults.font.size=12;
+  return Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:250},
+    plugins:{legend:{position:'top',align:'start',labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:2,color:css('--ink2')}},
+      tooltip:{backgroundColor:css('--surface'),titleColor:css('--ink'),bodyColor:css('--ink'),borderColor:css('--axis'),borderWidth:1,padding:10,boxPadding:4,usePointStyle:true}}},extra);
+}
+const axis=(cb,extra={})=>{const t=Object.assign({color:css('--ink2')},extra.ticks||{});if(cb)t.callback=cb;return Object.assign({grid:{color:css('--grid')},border:{color:css('--axis')}},extra,{ticks:t})};
+const days=n=>{const out=[];const end=new Date();for(let i=n;i>0;i--){const d=new Date(end);d.setDate(end.getDate()-i);out.push(d.toLocaleDateString(undefined,{month:'short',day:'numeric'}))}return out};
+
+/* ---------- PORTFOLIO ---------- */
+function renderPortfolio(){
+  const apps=sel(),c=stats(apps),p=stats(apps,true);
+  const tiles=[['Revenue (ads + in-app)',money(c.rev),delta(c.rev,p.rev)],['Ad spend',money(c.spend),delta(c.spend,p.spend,false)],
+    ['Profit after ad spend',money(c.profit),delta(c.profit,p.profit)],['Blended ROAS',pct(c.roas),delta(c.roas,p.roas)],
+    ['Paid installs',num(c.paid),delta(c.paid,p.paid)],['Cost per install',money(c.cpi),delta(c.cpi,p.cpi,false)],
+    ['Avg. daily users',num(c.dau),delta(c.dau,p.dau)],['Ad revenue / daily user',money(c.arpdau),delta(c.arpdau,p.arpdau)]];
+  $('kpis').innerHTML=tiles.map(t=>`<div class="card kpi"><div class="lab">${t[0]}</div><div class="val">${t[1]}</div><div class="dl">${t[2]}</div></div>`).join('');
+  // daily chart
+  const idx=[...Array(len()).keys()].map(i=>S.from+i);
+  const ad=idx.map(i=>apps.reduce((s,a)=>s+a.d.ad[i],0)),iap=idx.map(i=>apps.reduce((s,a)=>s+a.d.iap[i],0)),sp=idx.map(i=>apps.reduce((s,a)=>s+a.d.spend[i],0));
+  mk('ch-rev',{type:'bar',data:{labels:idx.map(dayLabel),datasets:[
+    {type:'line',label:'Ad spend',data:sp,borderColor:css('--s2'),backgroundColor:css('--s2'),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25,order:0},
+    {label:'AdMob revenue',data:ad,backgroundColor:css('--s1'),borderRadius:{topLeft:0,topRight:0},stack:'r',borderWidth:{top:2},borderColor:css('--surface'),order:1},
+    {label:'In-app revenue',data:iap,backgroundColor:css('--s3'),borderRadius:{topLeft:4,topRight:4},borderSkipped:'bottom',stack:'r',order:1}]},
+    options:baseOpts({interaction:{mode:'index',intersect:false},scales:{x:axis(undefined,{grid:{display:false},stacked:true,ticks:{maxTicksLimit:8,color:css('--ink2')}}),y:axis(v=>money(v),{stacked:true,beginAtZero:true})},
+      plugins:Object.assign(baseOpts().plugins,{tooltip:Object.assign(baseOpts().plugins.tooltip,{callbacks:{label:c=>` ${c.dataset.label}: ${money(c.parsed.y)}`,footer:it=>{const rv=it.filter(x=>x.dataset.stack).reduce((s,x)=>s+x.parsed.y,0);return 'Total revenue: '+money(rv)}}})})})});
+  // profit by app
+  const rows=apps.map(a=>({a,s:stats([a]),p:stats([a],true)})).sort((x,y)=>y.s.profit-x.s.profit);
+  mk('ch-profit',{type:'bar',data:{labels:rows.map(x=>x.a.name),datasets:[{label:'Profit',data:rows.map(x=>x.s.profit),
+    backgroundColor:rows.map(x=>x.s.profit>=0?css('--s1'):css('--s2')),borderRadius:4,borderSkipped:'start',barThickness:16}]},
+    options:baseOpts({indexAxis:'y',scales:{x:axis(v=>money(v)),y:axis(undefined,{grid:{display:false}})},plugins:Object.assign(baseOpts().plugins,{legend:{display:false},
+      tooltip:Object.assign(baseOpts().plugins.tooltip,{callbacks:{label:c=>` ${c.parsed.x>=0?'Profit':'Loss'}: ${money(c.parsed.x)}`}})})})});
+  // table
+  $('tb-apps').innerHTML=`<tr><th>App</th><th>Account</th><th class="n">Spend</th><th class="n">Revenue</th><th class="n">Profit</th><th class="n">ROAS</th><th class="n">CPI</th><th class="n">Daily users</th><th class="n">D7 retention</th><th class="n">Ad rev / user</th><th>Signal</th></tr>`+
+    rows.map(({a,s,p})=>{const sig=s.roas>=1.2?status('good','Scale'):s.roas>=.95?status('warn','Watch'):status('crit','Fix or cut');
+      return `<tr class="click" data-app="${a.id}"><td><b>${a.name}</b></td><td>Account ${a.acct}</td><td class="n">${money(s.spend)}</td><td class="n">${money(s.rev)}</td><td class="n ${s.profit<0?'dnc':''}">${money(s.profit)}</td><td class="n">${pct(s.roas)}</td><td class="n">${money(s.cpi)}</td><td class="n">${num(s.dau)}</td><td class="n">${pct(a.d7)}</td><td class="n">${money(s.arpdau)}</td><td>${sig}</td></tr>`}).join('');
+  $('tb-apps').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{S.acct='all';acctSel.value='all';fillApps();S.app=tr.dataset.app;appSel.value=S.app;renderCurrent()});
+}
+
+/* ---------- ROAS ---------- */
+const roasAt=(c,d)=>c.final*(1-Math.exp(-d/c.k))/(1-Math.exp(-90/c.k));
+function campaigns(){
+  const out=[];sel().forEach(a=>{const sp=agg([a],'spend');a.camps.forEach(([n,sh,f,k],j)=>{const spend=sp*sh,cpi=a.cpi*(1+(j*.13)-(f>1.3?.1:0));
+    const c={app:a,name:a.name+' · '+n,spend,installs:spend/cpi,cpi,final:f,k};let pb=null;for(let d=0;d<=365;d++){if(roasAt(c,d)>=1){pb=d;break}}c.payback=pb;out.push(c)})});
+  return out.sort((x,y)=>y.spend-x.spend);
+}
+function renderRoas(){
+  const cs=campaigns(), top=cs.slice(0,3), D=[...Array(91).keys()];
+  const cols=['--s1','--s2','--s3'];
+  mk('ch-cohort',{type:'line',data:{labels:D.map(d=>'D'+d),datasets:[...top.map((c,i)=>({label:c.name,data:D.map(d=>roasAt(c,d)*100),borderColor:css(cols[i]),backgroundColor:css(cols[i]),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.2})),
+    {label:'Break-even (100%)',data:D.map(()=>100),borderColor:css('--axis'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:0}]},
+    options:baseOpts({interaction:{mode:'index',intersect:false},scales:{x:axis(undefined,{grid:{display:false},ticks:{maxTicksLimit:10,color:css('--ink2')}}),y:axis(v=>v+'%',{beginAtZero:true})},
+      plugins:Object.assign(baseOpts().plugins,{tooltip:Object.assign(baseOpts().plugins.tooltip,{filter:i=>i.datasetIndex<top.length,callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toFixed(0)}%`}})})})});
+  $('tb-camp').innerHTML=`<tr><th>Campaign</th><th class="n">Spend</th><th class="n">Installs</th><th class="n">CPI</th><th class="n">ROAS D7</th><th class="n">ROAS D30</th><th class="n">ROAS D90 (proj.)</th><th class="n">Payback day</th><th>Recommendation</th></tr>`+
+    cs.map(c=>{const rec=c.final>=1.3&&c.payback<=45?status('good','Scale budget'):c.final>=1?status('warn','Keep, optimise'):status('crit','Pause or rework');
+      return `<tr><td><b>${c.name}</b></td><td class="n">${money(c.spend)}</td><td class="n">${num(c.installs)}</td><td class="n">${money(c.cpi)}</td><td class="n">${pct(roasAt(c,7))}</td><td class="n">${pct(roasAt(c,30))}</td><td class="n">${pct(c.final)}</td><td class="n">${c.payback!==null?'Day '+c.payback:'Never'}</td><td>${rec}</td></tr>`}).join('');
+  const a=focusApp(); $('ctry-app').textContent=a.name+(sel().length>1?' (pick an app to change)':'');
+  const avgF=a.camps.reduce((s,c)=>s+c[1]*c[2],0);
+  const C=[['United States',.12,2.6,2.4],['Germany',.06,2.1,2.0],['Brazil',.14,.8,.95],['India',.22,.35,.32],['Indonesia',.15,.4,.48],['Mexico',.11,.7,.85],['Pakistan',.2,.3,.22]];
+  $('tb-ctry').innerHTML=`<tr><th>Country</th><th class="n">Current CPI</th><th class="n">Max CPI</th><th>Room</th></tr>`+
+    C.map(([n,sh,cm,lm])=>{const cpi=a.cpi*cm,ltv=a.cpi*avgF*lm,room=ltv/cpi-1;return `<tr><td>${n}</td><td class="n">${money(cpi)}</td><td class="n">${money(ltv)}</td><td>${room>.15?status('good','+'+pct(room)+' headroom'):room>=-.05?status('warn','At limit'):status('crit',pct(room)+' over')}</td></tr>`}).join('');
+}
+
+/* ---------- ADMOB ---------- */
+function renderAdmob(){
+  const apps=sel(),c=stats(apps),p=stats(apps,true);
+  const showR=apps.reduce((s,a)=>s+a.show*agg([a],'imp'),0)/c.imp, fill=apps.reduce((s,a)=>s+a.fill*agg([a],'imp'),0)/c.imp;
+  const tiles=[['AdMob revenue',money(c.ad),delta(c.ad,p.ad)],['eCPM',money(c.ad/c.imp*1000),delta(c.ad/c.imp,p.ad/p.imp)],['Impressions',num(c.imp),delta(c.imp,p.imp)],
+    ['Fill rate',pct(fill,1),'<span class="muted">requests that got an ad</span>'],['Show rate',pct(showR,1),'<span class="muted">loaded ads actually shown</span>'],['Ad revenue / daily user',money(c.arpdau),delta(c.arpdau,p.arpdau)],
+    ['Impressions / daily user',(c.imp/c.dau/len()).toFixed(1),delta(c.imp/c.dau,p.imp/p.dau)],['Revenue share of total',pct(c.ad/c.rev),'<span class="muted">ads vs. in-app</span>']];
+  $('kpis-ad').innerHTML=tiles.map(t=>`<div class="card kpi"><div class="lab">${t[0]}</div><div class="val">${t[1]}</div><div class="dl">${t[2]}</div></div>`).join('');
+  // format chart
+  const n=len(), weekly=n>31, labels=[], buckets=[];
+  if(weekly){for(let s=S.from;s<S.to;s+=7){labels.push(dayLabel(s));buckets.push([s,Math.min(S.to,s+7)])}}
+  else{for(let i=S.from;i<S.to;i++){labels.push(dayLabel(i));buckets.push([i,i+1])}}
+  $('fmt-gran').textContent=weekly?'USD · weekly, labelled by week start':'USD · daily';
+  const cols=['--s1','--s2','--s3','--s4','--s5'];
+  mk('ch-fmt',{type:'bar',data:{labels,datasets:FORMATS.map(([f,sh],i)=>({label:f,data:buckets.map(([x,y])=>apps.reduce((s,a)=>s+sum(a.d.ad,x,y),0)*sh),backgroundColor:css(cols[i]),stack:'f',
+    borderColor:css('--surface'),borderWidth:i<FORMATS.length-1?{top:2}:0,borderRadius:i===FORMATS.length-1?{topLeft:4,topRight:4}:0,borderSkipped:'bottom'}))},
+    options:baseOpts({interaction:{mode:'index',intersect:false},scales:{x:axis(undefined,{stacked:true,grid:{display:false},ticks:{maxTicksLimit:8,color:css('--ink2')}}),y:axis(v=>money(v),{stacked:true})},
+      plugins:Object.assign(baseOpts().plugins,{tooltip:Object.assign(baseOpts().plugins.tooltip,{callbacks:{label:c=>` ${c.dataset.label}: ${money(c.parsed.y)}`}})})})});
+  // mediation
+  const M=[['AdMob Network',.38,1.0,1,.95],['AppLovin',.18,1.25,1,.9],['Meta Audience Network',.14,1.15,1,.72],['Unity Ads',.10,.9,0,.8],['Mintegral',.10,.95,.6,.85],['Pangle',.10,.8,0,.66]];
+  const wsum=M.reduce((s,m)=>s+m[1]*m[2],0);
+  $('tb-med').innerHTML=`<tr><th>Network</th><th class="n">Impr.</th><th class="n">eCPM</th><th class="n">Revenue</th><th class="n">Share</th><th class="n">Fill</th><th>Precision</th></tr>`+
+    M.map(([n,sh,em,pr,fl])=>{const imp=c.imp*sh,rev=c.ad*sh*em/wsum;return `<tr><td>${n}</td><td class="n">${num(imp)}</td><td class="n">${money(rev/imp*1000)}</td><td class="n">${money(rev)}</td><td class="n">${pct(sh*em/wsum)}</td><td class="n">${pct(fl)}</td><td>${pr===1?status('good','Exact'):pr>0?status('warn',pct(pr)+' exact'):status('serious','Estimated')}</td></tr>`}).join('');
+  // ad units
+  const units=[];apps.forEach(a=>{const ar=agg([a],'ad');FORMATS.forEach(([f,sh],i)=>{const sr=Math.min(.97,a.show*(f==='Banner'?1.08:f==='Rewarded'?1.1:f==='App open'?.9:1));units.push({app:a.name,unit:f.toLowerCase().replace(' ','_')+'_'+['main','resume','home','unlock','list'][i],f,rev:ar*sh,sr})})});
+  units.sort((x,y)=>y.rev-x.rev);
+  $('tb-units').innerHTML=`<tr><th>App</th><th>Ad unit</th><th>Format</th><th class="n">Revenue</th><th class="n">Show rate</th><th>Status</th></tr>`+
+    units.slice(0,12).map(u=>`<tr><td>${u.app}</td><td><code>${u.unit}</code></td><td>${u.f}</td><td class="n">${money(u.rev)}</td><td class="n">${pct(u.sr)}</td><td>${u.sr>=.8?status('good','Healthy'):u.sr>=.65?status('warn','Check load timing'):status('crit','Wasting loads')}</td></tr>`).join('');
+}
+
+/* ---------- FUNNEL ---------- */
+function renderFunnel(){
+  const a=focusApp(); $('fn-app').textContent=a.name+(sel().length>1?' (pick an app to change)':'');
+  const rr=mulberry32(a.name.length*31);
+  const steps=['Installed (first open)','Finished onboarding','Used main feature','Came back next day','Saw paywall','Started trial','Became paying'];
+  const base=[1,.78,.61,a.d1,.24,.06,.025];
+  const cur=base.map((v,i)=>i===0?1:v*(1+.08*(rr()-.5)));
+  const prev=cur.map((v,i)=>i===1&&a.id==='transfer'?v+.06:v*(1+.06*(rr()-.5)));
+  for(let i=1;i<cur.length;i++){cur[i]=Math.min(cur[i],cur[i-1]);prev[i]=Math.min(prev[i],prev[i-1])}
+  mk('ch-funnel',{type:'bar',data:{labels:steps,datasets:[{label:'Current version',data:cur.map(v=>v*100),backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',barPercentage:.8,categoryPercentage:.7},
+    {label:'Previous version',data:prev.map(v=>v*100),backgroundColor:css('--s2'),borderRadius:4,borderSkipped:'start',barPercentage:.8,categoryPercentage:.7}]},
+    options:baseOpts({indexAxis:'y',interaction:{mode:'index',intersect:false},scales:{x:axis(v=>v+'%',{max:100}),y:axis(undefined,{grid:{display:false}})},
+      plugins:Object.assign(baseOpts().plugins,{tooltip:Object.assign(baseOpts().plugins.tooltip,{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.x.toFixed(1)}%`}})})})});
+  $('tb-funnel').innerHTML=`<tr><th>Step</th><th class="n">Reached</th><th class="n">From prev. step</th><th class="n">vs. prev. version</th></tr>`+
+    steps.map((s,i)=>{const d=(cur[i]-prev[i])*100;const flag=i>0&&d<-3?' '+status('crit','Regression'):'';return `<tr><td>${s}</td><td class="n">${pct(cur[i],1)}</td><td class="n">${i?pct(cur[i]/cur[i-1]):'–'}</td><td class="n ${d<-.05?'dnc':d>.05?'upc':''}">${i?(d>=0?'+':'')+d.toFixed(1)+' pts':'–'}${flag}</td></tr>`}).join('');
+}
+
+/* ---------- RETENTION ---------- */
+function renderRet(){
+  const a=focusApp(); $('ret-app').textContent=a.name+(sel().length>1?' (pick an app to change)':'');
+  const b=Math.log(a.d1/a.d7)/Math.log(7), ret=d=>a.d1*Math.pow(d,-b);
+  const D=[1,3,7,14,30], rr=mulberry32(a.dau);
+  let h=`<tr><th>Install week</th><th class="n">Installs</th>${D.map(d=>`<th class="n">Day ${d}</th>`).join('')}</tr>`;
+  const s1=css('--s1'),surf=css('--surface');
+  for(let w=7;w>=0;w--){
+    const ageDays=w*7+3, d=new Date();d.setDate(d.getDate()-ageDays);
+    const inst=(a.spend/a.cpi+a.dau*.03)*7*(1+.15*(rr()-.5));
+    h+=`<tr><td>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td><td class="n">${num(inst)}</td>`+D.map(dd=>{
+      if(dd>ageDays) return `<td class="h muted">–</td>`;
+      const v=ret(dd)*(1+.12*(rr()-.5)), p=Math.round(Math.min(1,v/.45)*85+8);
+      return `<td class="h" style="background:color-mix(in oklab, ${s1} ${p}%, ${surf});color:${p>50?'#fff':'inherit'}">${pct(v,1)}</td>`}).join('')+'</tr>';
+  }
+  $('tb-heat').innerHTML=h;
+  const L=['0–1','2–3','4–5','6–8','9+'], R=[.19,.18,.165,.12,.08].map(v=>v*a.d7/.17), A=[.008,.014,.019,.022,.024];
+  const o=x=>baseOpts({scales:{x:axis(undefined,{grid:{display:false},title:{display:true,text:'interstitials per user per day',color:css('--ink2')}}),y:axis(x,{beginAtZero:true})},plugins:Object.assign(baseOpts().plugins,{legend:{display:false}})});
+  mk('ch-load-ret',{type:'bar',data:{labels:L,datasets:[{label:'D7 retention',data:R.map(v=>v*100),backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',barPercentage:.6}]},options:Object.assign(o(v=>v+'%'),{})});
+  charts['ch-load-ret'].options.plugins.tooltip.callbacks={label:c=>` D7 retention: ${c.parsed.y.toFixed(1)}%`};charts['ch-load-ret'].update();
+  mk('ch-load-arp',{type:'bar',data:{labels:L,datasets:[{label:'Ad revenue / daily user',data:A,backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',barPercentage:.6}]},options:o(v=>'$'+v.toFixed(3))});
+  charts['ch-load-arp'].options.plugins.tooltip.callbacks={label:c=>` Ad revenue per daily user: $${c.parsed.y.toFixed(3)}`};charts['ch-load-arp'].update();
+}
+
+/* ---------- ALERTS ---------- */
+function renderAlerts(){
+  const A=[
+    ['crit','ROAS below target','Notes AI · Tier 1 · Installs','Day-7 ROAS 18% vs. 40% target for 5 days in a row. Projected 90-day ROAS 45%. Suggest pausing and moving budget to Smart Transfer · Tier 2.','Today 07:00'],
+    ['serious','Show rate dropped after release','Smart Transfer · interstitial_main','Show rate fell from 86% to 71% after v3.4.1. Ads are loaded but not shown. Likely a load-timing change in the release.','Yesterday'],
+    ['crit','Funnel regression','Smart Transfer · onboarding','“Finished onboarding” is down 6 pts versus the previous version since v3.4.1 rolled out.','Yesterday'],
+    ['warn','eCPM drop','Photo Enhancer · Pangle','eCPM down 22% week on week. Revenue share is moving to lower-paying networks.','2 days ago'],
+    ['warn','Play vitals close to the limit','VPN · Play account 2','User-perceived ANR rate 0.41%, close to Play’s 0.47% bad-behavior threshold. If it goes over, the app’s visibility on Play can drop.','3 days ago'],
+    ['good','Campaign ready to scale','Cloud Backup · Global · Trials','Paid back on day 21. Projected 90-day ROAS 140%. Room to raise the budget.','3 days ago'],
+  ];
+  const lab={crit:'Critical',serious:'Serious',warn:'Warning',good:'Opportunity'};
+  $('alerts').innerHTML=A.map(([l,t,w,d,when])=>`<div class="card alert"><div>${status(l,lab[l])}</div><div><h3>${t}: ${w}</h3><p>${d}</p><div class="meta">${when} · sent to #growth-alerts</div></div></div>`).join('');
+}
+
+/* ---------- EMAIL ---------- */
+function renderEmail(){
+  const keep=[S.from,S.to];S.from=N-7;S.to=N;const apps=APPS,c=stats(apps),p=stats(apps,true);   // the email is always the last 7 days
+  const rows=apps.map(a=>({a,s:stats([a])})).sort((x,y)=>y.s.profit-x.s.profit);[S.from,S.to]=keep;
+  const best=rows[0],worst=rows[rows.length-1];
+  const dd=(x,y)=>{const d=(x-y)/Math.abs(y)*100;return (d>=0?'up ':'down ')+Math.abs(d).toFixed(1)+'%'};
+  $('email').innerHTML=`<div class="eh"><b>Weekly growth summary</b> · all 7 Android apps · last 7 days<br>To: management · From: growth-dashboard</div>
+  <div class="eb">
+    <p><b>Profit after ad spend was ${money(c.profit)}</b> (${dd(c.profit,p.profit)} on last week) on ${money(c.rev)} revenue and ${money(c.spend)} ad spend. Blended ROAS ${pct(c.roas)}.</p>
+    <div class="grid g3" style="margin:12px 0">
+      <div class="card kpi"><div class="lab">Revenue</div><div class="val">${money(c.rev)}</div><div class="dl">${delta(c.rev,p.rev)}</div></div>
+      <div class="card kpi"><div class="lab">Ad spend</div><div class="val">${money(c.spend)}</div><div class="dl">${delta(c.spend,p.spend,false)}</div></div>
+      <div class="card kpi"><div class="lab">ROAS</div><div class="val">${pct(c.roas)}</div><div class="dl">${delta(c.roas,p.roas)}</div></div>
+    </div>
+    <ul>
+      <li><b>Top app:</b> ${best.a.name}, ${money(best.s.profit)} profit at ${pct(best.s.roas)} ROAS.</li>
+      <li><b>Needs a decision:</b> ${worst.a.name} lost ${money(-Math.min(0,worst.s.profit))}. Its Tier 1 campaign hasn't paid back. Proposal: pause it and move the budget to Smart Transfer · Tier 2.</li>
+      <li><b>Ads:</b> ${money(c.ad)} AdMob revenue (${dd(c.ad,p.ad)}). Show rate on Smart Transfer interstitials dropped after v3.4.1, and a fix is in progress.</li>
+      <li><b>Users:</b> ${num(c.paid)} paid + ${num(c.org)} organic installs, CPI ${money(c.cpi)}.</li>
+    </ul>
+    <p class="muted" style="font-size:12px">Full detail: open the dashboard.</p>
+  </div>`;
+}
+
+/* ---------- navigation ---------- */
+const R={portfolio:renderPortfolio,roas:renderRoas,admob:renderAdmob,funnel:renderFunnel,ret:renderRet,alerts:renderAlerts,email:renderEmail};
+let page='demo';
+function renderCurrent(){ if(page==='demo') R[S.tab](); }
+document.querySelectorAll('#topnav button').forEach(b=>b.onclick=()=>{page=b.dataset.p;document.querySelectorAll('#topnav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+page));window.scrollTo(0,0);renderCurrent()});
+document.querySelectorAll('#subnav button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;document.querySelectorAll('#subnav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.hidden=t.id!=='t-'+S.tab);renderCurrent()});
+const ht=location.hash.slice(1).split('/').pop();
+if(ht&&document.querySelector(`#subnav button[data-t="${ht}"]`))document.querySelector(`#subnav button[data-t="${ht}"]`).click(); else renderCurrent();
 })();
 </script>
 </body>
