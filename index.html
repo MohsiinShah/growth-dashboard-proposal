@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growth Dashboard Proposal</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --wash:rgba(37,125,224,.08);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --up:#006c10; --down:#c22b2c; --onfill:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --wash:rgba(51,140,237,.14);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+    --up:#53c556; --down:#eb6263;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+  --border:rgba(255,255,255,.10); --wash:rgba(51,140,237,.14);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --up:#53c556; --down:#eb6263;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--s1)}
+header{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.hwrap{max-width:1240px;margin:0 auto;padding:14px 16px 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px}
+.brand{font-weight:650;font-size:17px;padding-bottom:12px}
+.brand small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+nav.top{display:flex;gap:4px;overflow-x:auto;min-width:0;max-width:100%}
+nav.top button,.sub button{background:none;border:0;color:var(--ink2);font:inherit;padding:10px 12px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav.top button.on{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+.theme{margin-left:auto;padding-bottom:10px}
+.theme button{background:var(--page);border:1px solid var(--border);color:var(--ink2);border-radius:6px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+section.page{display:none}
+section.page.on{display:block}
+h1{font-size:26px;margin:4px 0 6px;letter-spacing:-.01em}
+h2{font-size:18px;margin:28px 0 10px}
+h3{font-size:15px;margin:0 0 4px}
+p.lead{font-size:16px;color:var(--ink2);max-width:780px;margin:0 0 18px}
+.muted{color:var(--ink2)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+@media (max-width:600px){ .g4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;min-width:0}
+.card p{margin:4px 0 0}
+.card ul{margin:6px 0 0;padding-left:18px}
+.card li{margin:3px 0}
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2);border:1px solid var(--border);border-radius:99px;padding:1px 8px}
+.banner{background:var(--wash);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+/* KPI tiles */
+.kpi .lab{font-size:12px;color:var(--ink2)}
+.kpi .val{font-size:24px;font-weight:650;margin-top:2px}
+.kpi .dl{font-size:12px;margin-top:2px}
+.upc{color:var(--up)} .dnc{color:var(--down)}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.filters label{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;gap:2px}
+[hidden]{display:none!important}
+.rlabel{font-size:12px;color:var(--ink2);align-self:flex-end;padding-bottom:8px}
+.dr{display:flex;align-items:center;gap:6px}
+input[type=date]{min-width:0}
+select,input[type=number],input[type=date]{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:inherit;min-width:140px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{background:var(--surface);color:var(--ink2);border:0;padding:6px 10px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sub{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:14px}
+.sub button.on{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+.chart{position:relative;height:280px}
+.chart.sm{height:220px}
+.ctitle{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.ctitle span{font-size:12px;color:var(--ink2)}
+/* tables */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--ink2);text-align:left;font-size:12px;border-bottom:1px solid var(--axis);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:7px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--wash)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.st i{font-style:normal;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;color:#fff}
+.st.good i{background:var(--good)} .st.warn i{background:var(--warn);color:#0b0b0b} .st.serious i{background:var(--serious)} .st.crit i{background:var(--crit)}
+.heat td.h{text-align:center;min-width:56px}
+.alert{display:flex;gap:12px;align-items:flex-start}
+.alert .meta{font-size:12px;color:var(--ink2)}
+.email{max-width:640px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.email .eh{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;color:var(--ink2)}
+.email .eb{padding:18px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.calc label{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;gap:3px}
+.calc input{min-width:0;width:100%}
+.big{font-size:30px;font-weight:700}
+.check li{list-style:none;margin-left:-18px}
+.check input{margin-right:8px}
+.steps{counter-reset:s;padding:0;margin:0}
+.steps li{list-style:none;counter-increment:s;position:relative;padding:0 0 12px 34px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--wash);color:var(--ink);font-size:12px;font-weight:700;display:grid;place-items:center}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.flow .box{background:var(--page);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.flow .arr{color:var(--ink2)}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tl .card{border-top:3px solid var(--s1)}
+@media (max-width:600px){ .kpi .val{font-size:20px} h1{font-size:22px} .chart{height:240px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap" style="padding-bottom:12px;align-items:center">
+    <div class="brand" style="padding-bottom:0">Growth &amp; Monetization Dashboard<small>Proposal · Android portfolio</small></div>
+    <div class="theme" style="padding-bottom:0"><button id="themeBtn" title="Switch light / dark">Theme</button></div>
+  </div>
+</header>
+<main>
+<section class="page on" id="p-value">
+  <span class="pill">Proposal</span>
+  <h1>One place to see whether our ad spend pays back, and where to put the next dollar</h1>
+  <p class="lead">Today our numbers sit in separate consoles: several Firebase projects, 3+ Play Console accounts, several AdMob accounts and Google Ads. Nobody can see, per campaign, whether the users we buy earn back their cost through ads and purchases. This dashboard joins it all, every night, for all 7 Android apps.</p>
+
+  <h2>What it lets us decide</h2>
+  <div class="grid g3">
+    <div class="card"><h3>💸 Where to spend</h3><p class="muted">Cohort ROAS per campaign, counting <b>AdMob and purchase revenue</b> together. Shows which campaigns pay back and on which day, so we can cut the losers and scale the winners.</p></div>
+    <div class="card"><h3>📈 How to earn more per user</h3><p class="muted">eCPM, fill rate and show rate per ad unit and per mediation network. Shows where ads are loaded but never shown, and which networks underperform.</p></div>
+    <div class="card"><h3>🚨 Problems in a day, not a month</h3><p class="muted">Automatic alerts when ROAS, eCPM, a funnel step or crash rate moves after a release or a campaign change.</p></div>
+    <div class="card"><h3>🧭 Which app gets investment</h3><p class="muted">All apps side by side: profit, growth, retention and revenue per user. Budget and developer time go to the apps that return them.</p></div>
+    <div class="card"><h3>⚖️ How many ads is too many</h3><p class="muted">Ad frequency against retention shows the point where extra interstitials start costing more users than they earn.</p></div>
+    <div class="card"><h3>⏱️ No more manual reports</h3><p class="muted">One set of numbers for marketing and management, plus a weekly summary email, with no exporting or spreadsheet merging.</p></div>
+  </div>
+
+  <h2>How the data flows</h2>
+  <div class="card">
+    <div class="flow">
+      <div class="box">Firebase (all projects)</div><div class="box">AdMob + mediation</div><div class="box">Google Ads</div><div class="box">Play Console (3+ accounts)</div>
+      <div class="arr">→</div><div class="box"><b>Central BigQuery</b><br><span class="muted">refreshed nightly</span></div>
+      <div class="arr">→</div><div class="box">Dashboard</div><div class="box">Alerts</div><div class="box">Weekly email</div>
+    </div>
+    <p class="muted" style="margin-top:10px">All data stays in our own Google Cloud account. No third-party analytics vendor, and no per-install fees.</p>
+  </div>
+
+  <h2>Value estimate: put in our numbers</h2>
+  <div class="card">
+    <p class="muted">Example figures. Replace them with ours. The formulas are shown below the result, so the estimate can be checked.</p>
+    <div class="calc">
+      <label>Monthly Google Ads spend ($)<input type="number" id="c-spend" value="6000" min="0"></label>
+      <label>Monthly AdMob revenue ($)<input type="number" id="c-adrev" value="9000" min="0"></label>
+      <label>Share of spend on campaigns that never pay back (%)<input type="number" id="c-waste" value="15" min="0" max="100"></label>
+      <label>AdMob uplift from fixing show rate / mediation (%)<input type="number" id="c-uplift" value="4" min="0" max="50"></label>
+      <label>Hours/week spent on manual reporting<input type="number" id="c-hours" value="6" min="0"></label>
+      <label>Cost per staff hour ($)<input type="number" id="c-rate" value="8" min="0"></label>
+    </div>
+    <div class="grid g4" style="margin-top:6px">
+      <div class="card kpi"><div class="lab">Spend saved or moved to winners</div><div class="val" id="r-waste">–</div></div>
+      <div class="card kpi"><div class="lab">Extra AdMob revenue</div><div class="val" id="r-uplift">–</div></div>
+      <div class="card kpi"><div class="lab">Reporting time saved</div><div class="val" id="r-time">–</div></div>
+      <div class="card kpi"><div class="lab">Est. monthly value vs ~$60 running cost</div><div class="val" id="r-total">–</div></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">Formulas: spend × waste% × 50% (we assume half of that money is recovered once moved) · AdMob revenue × uplift% · hours × 4.3 × rate. These are planning estimates, not guarantees. The dashboard itself will measure the real numbers.</p>
+  </div>
+</section>
+<p class="muted" style="font-size:12px;margin-top:24px">A clickable demo, the requirements list and the cost breakdown are available separately.</p>
+</main>
+<script>
+(function(){
+const root=document.documentElement,$=id=>document.getElementById(id);
+$('themeBtn').onclick=()=>{const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');root.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('gd-theme',root.dataset.theme)}catch(e){}};
+try{const t=localStorage.getItem('gd-theme');if(t)root.dataset.theme=t}catch(e){}
+const money=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e4?s+'$'+(a/1e3).toFixed(1)+'k':a>=1000?s+'$'+Math.round(a).toLocaleString():s+'$'+a.toFixed(a<10?2:0)};
+function calc(){const g=id=>+$(id).value||0;
+  const w=g('c-spend')*g('c-waste')/100*0.5,u=g('c-adrev')*g('c-uplift')/100,t=g('c-hours')*4.3*g('c-rate');
+  $('r-waste').textContent=money(w);$('r-uplift').textContent=money(u);$('r-time').textContent=money(t);$('r-total').textContent=money(w+u+t);}
+['c-spend','c-adrev','c-waste','c-uplift','c-hours','c-rate'].forEach(id=>$(id).addEventListener('input',calc));calc();
+})();
+</script>
+</body>
+</html>
